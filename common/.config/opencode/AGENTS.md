@@ -7,6 +7,7 @@ Use the credentials you were launched with, because the user picks the role. Whe
 - `gh`, `git push`, `git fetch`, `docker`, `unity` and `cloudflared` leave the sandbox only as a bare command: run each as a command of its own and shape its output with its own flags (`--json`, `--jq`).
 - Update a branch with `git fetch`, then `git rebase` or `git merge`, since `git pull` stays sandboxed and can't reach the remote.
 - Read GitHub through `gh` subcommands or REST `gh api` GETs, which run without a prompt; save `gh api graphql` for what REST lacks, such as whether a review thread is resolved.
+- Put `gh api` query parameters in the path (`search/code?q=...`) or use `gh search`, since `-X` and `-f` always prompt, even with `-X GET`.
 - When the network is blocked ("not on the allow list", proxy 403), ask the user to allow the exact host, like `<bucket>.s3.<region>.amazonaws.com` or `sts.<region>.amazonaws.com`.
 
 # Comments
