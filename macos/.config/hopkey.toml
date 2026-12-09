@@ -1,5 +1,5 @@
 [[bindings]]
-exec = "open -a 'Rex Beta'"
+exec = "open -a 'Rex'"
 key = ";"
 modifiers = ["cmd"]
 
