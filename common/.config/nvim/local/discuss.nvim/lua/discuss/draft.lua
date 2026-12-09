@@ -1,24 +1,5 @@
 local M = {}
 
--- TODO: remove once the cursor jump after closing a draft is found.
-local function log(tag)
-  local line = ("%s %s win=%d buf=%s line=%d top=%d bottom=%d mode=%s\n"):format(
-    os.date("%H:%M:%S"),
-    tag,
-    vim.api.nvim_get_current_win(),
-    vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":t"),
-    vim.fn.line("."),
-    vim.fn.line("w0"),
-    vim.fn.line("w$"),
-    vim.fn.mode()
-  )
-  local f = io.open(vim.fn.stdpath("log") .. "/discuss-debug.log", "a")
-  if f then
-    f:write(line)
-    f:close()
-  end
-end
-
 local function find(name)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_get_name(buf) == name then
@@ -60,7 +41,8 @@ function M.open(opts)
     end,
   })
 
-  log("open  ")
+  local origin = vim.api.nvim_get_current_win()
+  local view = vim.fn.winsaveview()
   local width = math.min(80, vim.o.columns - 4)
   local height = math.min(12, vim.o.lines - 4)
   local float = vim.api.nvim_open_win(buf, true, {
@@ -79,12 +61,16 @@ function M.open(opts)
     pattern = tostring(float),
     once = true,
     callback = function()
+      if vim.api.nvim_get_current_win() ~= float then
+        return
+      end
+      -- Neovim may return focus to the other diff window, whose cursor sits somewhere else.
       vim.schedule(function()
-        log("closed")
+        if vim.api.nvim_win_is_valid(origin) then
+          vim.api.nvim_set_current_win(origin)
+          vim.fn.winrestview(view)
+        end
       end)
-      vim.defer_fn(function()
-        log("+300ms")
-      end, 300)
     end,
   })
 
