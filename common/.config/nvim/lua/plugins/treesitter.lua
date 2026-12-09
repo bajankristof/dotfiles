@@ -29,6 +29,7 @@ return {
         "terraform",
         "tsx",
         "typescript",
+        "typespec",
       }
     end,
   },
