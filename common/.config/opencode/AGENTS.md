@@ -1,0 +1,19 @@
+# AWS
+
+Use the credentials you were launched with, because the user picks the role. When they're missing or not enough, ask the user.
+
+# Sandbox
+
+- `gh`, `git push`, `git fetch`, `docker`, `unity` and `cloudflared` leave the sandbox only as a bare command: run each as a command of its own and shape its output with its own flags (`--json`, `--jq`).
+- Update a branch with `git fetch`, then `git rebase` or `git merge`, since `git pull` stays sandboxed and can't reach the remote.
+- Read GitHub through `gh` subcommands or REST `gh api` GETs, which run without a prompt; save `gh api graphql` for what REST lacks, such as whether a review thread is resolved.
+- When the network is blocked ("not on the allow list", proxy 403), ask the user to allow the exact host, like `<bucket>.s3.<region>.amazonaws.com` or `sts.<region>.amazonaws.com`.
+
+# Comments
+
+A comment explains _why_ the code is the way it is: a non-obvious constraint, workaround or invariant the code can't show.
+
+- Keep a comment only if a reader would miss it, and write it as one short, plain sentence.
+- What the code does belongs in names and structure; what changed belongs in the commit message.
+- A TODO names what resolves it or when, like `TODO: drop once foo >= 2.0 ships the fix`.
+- Public APIs are the exception: document them fully, following the language's docstring conventions.
