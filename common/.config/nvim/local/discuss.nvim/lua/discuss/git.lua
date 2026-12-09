@@ -148,6 +148,12 @@ function M.show(root, rev, path)
   return (run(root, { "cat-file", "blob", rev .. ":" .. path }))
 end
 
+--- Id of a file's content at rev, or on disk when rev is nil; "" when the file doesn't exist there.
+function M.content_id(root, rev, path)
+  local args = rev and { "rev-parse", "--verify", "--quiet", rev .. ":" .. path } or { "hash-object", "--", path }
+  return trimmed(root, args) or ""
+end
+
 function M.refs(root)
   local out = run(root, { "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes", "refs/tags" })
   return vim.split(out or "", "\n", { plain = true, trimempty = true })

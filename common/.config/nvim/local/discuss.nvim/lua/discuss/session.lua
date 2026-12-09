@@ -13,7 +13,7 @@ local M = {}
 ---@field dirty table<string, true>
 ---@field files discuss.File[]
 ---@field index integer
----@field reviewed table<string, true>
+---@field reviewed table<string, string> Reviewed paths and the fingerprint of their diff when marked.
 ---@field show_full_file boolean
 ---@field tab integer?
 ---@field left_win integer?
@@ -73,6 +73,24 @@ function M.next_index(s, direction, skip_reviewed)
     local i = (s.index - 1 + direction * k) % n + 1
     if not (skip_reviewed and s.reviewed[s.files[i].path]) then
       return i
+    end
+  end
+end
+
+--- Identifies a file's diff, so a reviewed mark can tell when the file changed since.
+function M.fingerprint(s, file)
+  local old = file.status == "A" and "" or git.content_id(s.root, s.left, file.old_path)
+  local new = file.status == "D" and "" or git.content_id(s.root, s.right, file.path)
+  return old .. ":" .. new
+end
+
+--- Restores the stored marks whose file still has the same diff.
+---@param stored table<string, string>
+function M.restore_reviewed(s, stored)
+  for _, file in ipairs(s.files) do
+    local mark = stored[file.path]
+    if mark and mark == M.fingerprint(s, file) then
+      s.reviewed[file.path] = mark
     end
   end
 end

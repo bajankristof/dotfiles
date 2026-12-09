@@ -12,15 +12,15 @@ local M = {}
 ---@field snippet string[]
 ---@field body string
 
-local state = { git_dir = nil, range = "", label = "", list = {} }
+local state = { git_dir = nil, range = "", label = "", list = {}, reviewed = {} }
 
 local function dir(git_dir)
   return git_dir .. "/discuss"
 end
 
----@return { range: string, comments: discuss.Comment[] }?
+---@return { range: string, comments: discuss.Comment[], reviewed: table<string, string> }?
 function M.read(git_dir)
-  local file = dir(git_dir) .. "/comments.json"
+  local file = dir(git_dir) .. "/state.json"
   if vim.fn.filereadable(file) == 0 then
     return nil
   end
@@ -30,11 +30,14 @@ function M.read(git_dir)
   end
   data.range = data.range or ""
   data.comments = data.comments or {}
+  -- An empty table encodes as a JSON array.
+  data.reviewed = type(data.reviewed) == "table" and not vim.islist(data.reviewed) and data.reviewed or {}
   return data
 end
 
-function M.load(git_dir, range, label, list)
-  state = { git_dir = git_dir, range = range, label = label, list = list }
+--- Sets what save() writes; reviewed is the session's own table, so marks are saved as they change.
+function M.load(git_dir, range, label, list, reviewed)
+  state = { git_dir = git_dir, range = range, label = label, list = list, reviewed = reviewed }
 end
 
 function M.find(path, side, line)
@@ -84,8 +87,13 @@ end
 function M.save()
   local d = dir(state.git_dir)
   vim.fn.mkdir(d, "p")
-  vim.fn.writefile({ vim.json.encode({ version = 1, range = state.range, comments = state.list }) }, d .. "/comments.json")
-  vim.fn.writefile(vim.split(export.render(state.label, state.list), "\n", { plain = true }), d .. "/review.md")
+  local data = { version = 2, range = state.range, comments = state.list, reviewed = state.reviewed }
+  vim.fn.writefile({ vim.json.encode(data) }, d .. "/state.json")
+  if #state.list > 0 then
+    vim.fn.writefile(vim.split(export.render(state.label, state.list), "\n", { plain = true }), d .. "/review.md")
+  else
+    vim.fn.delete(d .. "/review.md")
+  end
 end
 
 function M.review_path(git_dir)

@@ -181,17 +181,23 @@ function M.open(spec)
 
   local stored = comments.read(s.git_dir)
   local list = stored and stored.comments or {}
+  local reviewed = stored and stored.reviewed or {}
   local switching = stored ~= nil and stored.range ~= spec
-  if switching and #list > 0 then
-    local msg = ("Keep %d comments from %s?"):format(#list, session.label(stored.range))
+  if switching and (#list > 0 or next(reviewed)) then
+    local msg = ("Keep %d comments and %d reviewed marks from %s?"):format(
+      #list,
+      vim.tbl_count(reviewed),
+      session.label(stored.range)
+    )
     local choice = vim.fn.confirm(msg, "&Keep\n&Discard\n&Cancel", 1)
     if choice == 2 then
-      list = {}
+      list, reviewed = {}, {}
     elseif choice ~= 1 then
       return
     end
   end
-  comments.load(s.git_dir, spec, s.label, list)
+  session.restore_reviewed(s, reviewed)
+  comments.load(s.git_dir, spec, s.label, list, s.reviewed)
   if switching then
     comments.save()
   end
@@ -365,8 +371,10 @@ function M.toggle_reviewed()
   if not s then
     return
   end
-  local path = s.files[s.index].path
-  s.reviewed[path] = not s.reviewed[path] or nil
+  local file = s.files[s.index]
+  local path = file.path
+  s.reviewed[path] = not s.reviewed[path] and session.fingerprint(s, file) or nil
+  comments.save()
   ui.render(s)
   ui.refresh_files(s)
   local status = s.reviewed[path] and "Reviewed" or "Unreviewed"
