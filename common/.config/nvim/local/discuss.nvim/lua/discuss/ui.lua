@@ -82,7 +82,15 @@ local function winbars(s)
   local reviewed = s.reviewed[file.path] and "  ✓ reviewed" or ""
   vim.wo[s.left_win].winbar = util.escape_statusline((" %s  %s"):format(left_rev, file.old_path))
   vim.wo[s.right_win].winbar = util.escape_statusline(
-    (" [%d/%d] %s %s  %s%s"):format(s.index, #s.files, file.status, file.path, session.short(s.right), reviewed)
+    (" [%d/%d · %d reviewed] %s %s  %s%s"):format(
+      s.index,
+      #s.files,
+      session.reviewed_count(s),
+      file.status,
+      file.path,
+      session.short(s.right),
+      reviewed
+    )
   )
 end
 
