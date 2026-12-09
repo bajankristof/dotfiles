@@ -100,6 +100,7 @@ export PACKAGES=(
 
 export AUR_PACKAGES=(
   1password
+  1password-cli
   duckdb-bin
   game-devices-udev
   google-chrome
