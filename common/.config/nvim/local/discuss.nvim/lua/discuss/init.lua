@@ -1,0 +1,402 @@
+local comments = require("discuss.comments")
+local config = require("discuss.config")
+local draft = require("discuss.draft")
+local git = require("discuss.git")
+local session = require("discuss.session")
+local ui = require("discuss.ui")
+
+local M = {}
+
+local subcommands = { yank = "yank", ["yank!"] = "yank_and_finish", close = "close", finish = "finish" }
+
+local function notify(msg, level)
+  vim.notify(msg, level or vim.log.levels.INFO, { title = "discuss" })
+end
+
+local function current_session()
+  local s = session.current
+  if not s then
+    notify("No active discussion", vim.log.levels.WARN)
+  end
+  return s
+end
+
+--- The repo of the current buffer, or of the working directory when the buffer has no file.
+local function current_root()
+  local name = vim.api.nvim_buf_get_name(0):gsub("^oil://", "")
+  local dir = vim.fn.isdirectory(name) == 1 and name or vim.fn.fnamemodify(name, ":h")
+  if name == "" or vim.fn.isdirectory(dir) == 0 then
+    dir = vim.fn.getcwd()
+  end
+  return git.root(dir)
+end
+
+local function current_git_dir()
+  local s = session.current
+  if s then
+    return s.git_dir
+  end
+  local root = current_root()
+  return root and git.git_dir(root)
+end
+
+local function teardown()
+  local s = session.current
+  if not s then
+    return
+  end
+  session.current = nil
+  ui.close(s)
+end
+
+--- The side and window of the discussion the cursor is in, or nil outside the diff windows.
+local function current_side(s)
+  local win = vim.api.nvim_get_current_win()
+  if win == s.left_win then
+    return "old", win
+  elseif win == s.right_win then
+    return "new", win
+  end
+end
+
+---@param direction 1|-1
+local function next_file(direction, skip_reviewed)
+  local s = current_session()
+  if not s then
+    return
+  end
+  local i = session.next_index(s, direction, skip_reviewed)
+  if not i then
+    if not skip_reviewed then
+      notify("This is the only file")
+    elseif s.reviewed[s.files[s.index].path] then
+      notify("All files reviewed")
+    else
+      notify("No other unreviewed files")
+    end
+    return
+  end
+  ui.show(s, i)
+end
+
+---@param direction 1|-1
+local function next_comment(direction)
+  local s = current_session()
+  if not s then
+    return
+  end
+  local side, win = current_side(s)
+  if not side then
+    return
+  end
+  local file = s.files[s.index]
+  local list = comments.in_file(side == "old" and file.old_path or file.path, side)
+  local cursor = vim.fn.line(".")
+  local target
+  for i = direction == 1 and 1 or #list, direction == 1 and #list or 1, direction do
+    if (direction == 1 and list[i].first > cursor) or (direction == -1 and list[i].first < cursor) then
+      target = list[i].first
+      break
+    end
+  end
+  if not target then
+    notify("No more comments in this file")
+    return
+  end
+  vim.api.nvim_win_set_cursor(win, { target, 0 })
+  vim.cmd("normal! zv")
+end
+
+--- Configures the plugin.
+---@param opts? { register?: string, sign?: string, keys?: false|table<string, string|false> }
+function M.setup(opts)
+  config.setup(opts)
+end
+
+--- Entry point of :Discuss.
+---@param fargs string[]
+function M.command(fargs)
+  local arg = fargs[1]
+  if subcommands[arg] then
+    M[subcommands[arg]]()
+  else
+    M.open(arg)
+  end
+end
+
+--- Completes subcommands, and refs on either side of `..` or `...`.
+---@param lead string
+function M.complete(lead)
+  local prefix, rest = lead:match("^(.*%.%.%.?)(.*)$")
+  prefix, rest = prefix or "", rest or lead
+
+  local candidates = prefix == "" and vim.tbl_keys(subcommands) or {}
+  local root = current_root()
+  if root then
+    vim.list_extend(candidates, git.refs(root))
+  end
+
+  local matches = {}
+  for _, candidate in ipairs(candidates) do
+    if vim.startswith(candidate, rest) then
+      matches[#matches + 1] = prefix .. candidate
+    end
+  end
+  table.sort(matches)
+  return matches
+end
+
+--- Opens a discussion in a new tab.
+---@param spec? string A commit (`abc123`), `A..B`, `A...B`; empty or nil for the working tree against HEAD.
+function M.open(spec)
+  spec = spec or ""
+  local root = current_root()
+  if not root then
+    notify("Not inside a git repository", vim.log.levels.ERROR)
+    return
+  end
+
+  local current = session.current
+  if current then
+    if current.root == root and current.spec == spec and vim.api.nvim_tabpage_is_valid(current.tab) then
+      vim.api.nvim_set_current_tabpage(current.tab)
+      return
+    end
+    teardown()
+  end
+
+  local s, err = session.new(root, spec)
+  if not s then
+    notify(err or "Could not read the diff", vim.log.levels.ERROR)
+    return
+  end
+  if #s.files == 0 then
+    notify("No changes in " .. session.label(spec))
+    return
+  end
+
+  local stored = comments.read(s.git_dir)
+  local list = stored and stored.comments or {}
+  local switching = stored ~= nil and stored.range ~= spec
+  if switching and #list > 0 then
+    local msg = ("Keep %d comments from %s?"):format(#list, session.label(stored.range))
+    local choice = vim.fn.confirm(msg, "&Keep\n&Discard\n&Cancel", 1)
+    if choice == 2 then
+      list = {}
+    elseif choice ~= 1 then
+      return
+    end
+  end
+  comments.load(s.git_dir, spec, list)
+  if switching then
+    comments.save()
+  end
+
+  session.current = s
+  ui.open(s)
+end
+
+--- Closes the discussion tab; comments are kept.
+function M.close()
+  if current_session() then
+    teardown()
+  end
+end
+
+--- Closes the discussion and deletes its comments.
+---@param opts? { confirm?: boolean } Ask before deleting comments; defaults to true.
+function M.finish(opts)
+  local git_dir = current_git_dir()
+  if not git_dir then
+    notify("Not inside a git repository", vim.log.levels.ERROR)
+    return
+  end
+  local stored = comments.read(git_dir)
+  if stored and #stored.comments > 0 and (not opts or opts.confirm ~= false) then
+    local msg = ("Delete %d comments?"):format(#stored.comments)
+    if vim.fn.confirm(msg, "&Yes\n&No", 2) ~= 1 then
+      return
+    end
+  end
+  teardown()
+  comments.delete(git_dir)
+  notify("Discussion finished")
+end
+
+--- Copies the exported review to the configured register.
+---@return boolean copied
+function M.yank()
+  local git_dir = current_git_dir()
+  local path = git_dir and comments.review_path(git_dir)
+  if not path or vim.fn.filereadable(path) == 0 then
+    notify("No comments yet", vim.log.levels.WARN)
+    return false
+  end
+  local review = table.concat(vim.fn.readfile(path), "\n")
+  vim.fn.setreg(config.options.register, review)
+  -- A failing clipboard provider only prints an error, so check the copy landed before anyone deletes the comments.
+  if vim.fn.getreg(config.options.register) ~= review then
+    notify("Could not copy the review to register " .. config.options.register, vim.log.levels.ERROR)
+    return false
+  end
+  notify("Copied the review")
+  return true
+end
+
+--- Copies the review, then finishes the discussion without asking; what :Discuss yank! runs.
+function M.yank_and_finish()
+  if M.yank() then
+    M.finish({ confirm = false })
+  end
+end
+
+--- Writes or edits the comment on the cursor line, or on the visual selection.
+function M.comment()
+  local s = current_session()
+  if not s then
+    return
+  end
+  local side, win = current_side(s)
+  if not side then
+    notify("Not in a discussion window", vim.log.levels.WARN)
+    return
+  end
+
+  local file = s.files[s.index]
+  local path = side == "old" and file.old_path or file.path
+
+  local cursor = vim.fn.line(".")
+  local first, last = cursor, cursor
+  local mode = vim.fn.mode()
+  if mode == "v" or mode == "V" or mode == "\22" then
+    local v = vim.fn.line("v")
+    first, last = math.min(v, cursor), math.max(v, cursor)
+    vim.cmd("normal! \27")
+  end
+
+  local c = comments.find(path, side, first)
+  if not c then
+    c = {
+      path = path,
+      side = side,
+      rev = side == "old" and s.left or s.right,
+      real = side == "new" and session.is_real(s, file),
+      first = first,
+      last = last,
+      snippet = ui.snippet(win, side, first, last),
+    }
+  end
+
+  local range = c.first == c.last and tostring(c.first) or ("%d-%d"):format(c.first, c.last)
+  draft.open({
+    name = ("discuss://comment/%s/%s:%s"):format(side, path, range),
+    title = ("%s:%s%s"):format(path, range, side == "old" and " (old)" or ""),
+    body = c.body,
+    on_write = function(body)
+      if body then
+        c.body = body
+        comments.upsert(c)
+      else
+        comments.remove(c)
+      end
+      comments.save()
+      if session.current == s then
+        ui.render(s)
+      end
+    end,
+  })
+end
+
+--- Deletes the comment on the cursor line.
+function M.drop_comment()
+  local s = current_session()
+  if not s then
+    return
+  end
+  local side = current_side(s)
+  if not side then
+    notify("Not in a discussion window", vim.log.levels.WARN)
+    return
+  end
+  local file = s.files[s.index]
+  local c = comments.find(side == "old" and file.old_path or file.path, side, vim.fn.line("."))
+  if not c then
+    notify("No comment on this line")
+    return
+  end
+  comments.remove(c)
+  comments.save()
+  ui.render(s)
+  notify("Comment dropped")
+end
+
+--- Jumps to the next unreviewed file.
+function M.next_unreviewed()
+  next_file(1, true)
+end
+
+--- Jumps to the previous unreviewed file.
+function M.prev_unreviewed()
+  next_file(-1, true)
+end
+
+--- Jumps to the next file, reviewed or not.
+function M.next_file()
+  next_file(1, false)
+end
+
+--- Jumps to the previous file, reviewed or not.
+function M.prev_file()
+  next_file(-1, false)
+end
+
+--- Marks the current file reviewed and moves to the next unreviewed file, or to the file list when none is left; on a reviewed file, unmarks it.
+function M.toggle_reviewed()
+  local s = current_session()
+  if not s then
+    return
+  end
+  local path = s.files[s.index].path
+  s.reviewed[path] = not s.reviewed[path] or nil
+  ui.render(s)
+  ui.refresh_files(s)
+  local status = s.reviewed[path] and "Reviewed" or "Unreviewed"
+  notify(("%s (%d/%d)"):format(status, session.reviewed_count(s), #s.files))
+
+  if s.reviewed[path] then
+    local i = session.next_index(s, 1, true)
+    if i then
+      ui.show(s, i)
+    else
+      ui.files(s)
+    end
+  end
+end
+
+--- Switches between showing only the changes and the full file.
+function M.toggle_full_file()
+  local s = current_session()
+  if s then
+    ui.toggle_full_file(s)
+  end
+end
+
+--- Lists the files in quickfix; <CR> opens one in the discussion.
+function M.files()
+  local s = current_session()
+  if s then
+    ui.files(s)
+  end
+end
+
+--- Jumps to the next comment in the current file.
+function M.next_comment()
+  next_comment(1)
+end
+
+--- Jumps to the previous comment in the current file.
+function M.prev_comment()
+  next_comment(-1)
+end
+
+return M

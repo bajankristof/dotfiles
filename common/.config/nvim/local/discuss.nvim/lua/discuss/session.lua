@@ -1,0 +1,82 @@
+local git = require("discuss.git")
+
+local M = {}
+
+---@class discuss.Session
+---@field root string
+---@field git_dir string
+---@field spec string Range as typed; "" is the working tree.
+---@field left string
+---@field right string? Nil when the right side is the working tree.
+---@field head string
+---@field dirty table<string, true>
+---@field files discuss.File[]
+---@field index integer
+---@field reviewed table<string, true>
+---@field show_full_file boolean
+---@field tab integer?
+---@field left_win integer?
+---@field right_win integer?
+---@field mapped table<integer, true> Buffers that currently carry discussion keymaps and marks.
+
+---@type discuss.Session?
+M.current = nil
+
+---@return discuss.Session? session, string? err
+function M.new(root, spec)
+  local left, right, err = git.resolve(root, spec)
+  if not left then
+    return nil, err
+  end
+
+  local files, files_err = git.files(root, left, right)
+  if not files then
+    return nil, files_err
+  end
+
+  local head = git.head(root)
+  return {
+    root = root,
+    git_dir = git.git_dir(root),
+    spec = spec,
+    left = left,
+    right = right,
+    head = head,
+    dirty = (right and right == head) and git.dirty(root) or {},
+    files = files,
+    index = 1,
+    reviewed = {},
+    show_full_file = false,
+    mapped = {},
+  }
+end
+
+--- Whether the right side can be the file on disk, so LSP works and line numbers match.
+function M.is_real(s, file)
+  return file.status ~= "D" and (s.right == nil or (s.right == s.head and not s.dirty[file.path]))
+end
+
+function M.label(spec)
+  return spec == "" and "working tree" or spec
+end
+
+function M.short(rev)
+  return rev and rev:sub(1, 7) or "working tree"
+end
+
+--- Index of the next file in direction (1 or -1), wrapping around; nil when there is none.
+function M.next_index(s, direction, skip_reviewed)
+  local n = #s.files
+  for k = 1, n - 1 do
+    local i = (s.index - 1 + direction * k) % n + 1
+    if not (skip_reviewed and s.reviewed[s.files[i].path]) then
+      return i
+    end
+  end
+end
+
+function M.reviewed_count(s)
+  return vim.tbl_count(s.reviewed)
+end
+
+return M
