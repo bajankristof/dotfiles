@@ -1,3 +1,7 @@
+# Terraform ignores the plugin cache unless the directory exists.
+export TF_PLUGIN_CACHE_DIR="$HOME/.cache/terraform"
+[[ -d $TF_PLUGIN_CACHE_DIR ]] || mkdir -p "$TF_PLUGIN_CACHE_DIR"
+
 alias tfi='terraform init'
 alias tfim='terraform import'
 alias tfp='terraform plan'
