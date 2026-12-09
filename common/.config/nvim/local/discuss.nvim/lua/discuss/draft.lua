@@ -56,6 +56,8 @@ function M.open(opts)
     title = " " .. opts.title .. " ",
     title_pos = "center",
   })
+  vim.wo[float].wrap = true
+  vim.wo[float].linebreak = true
 
   vim.api.nvim_create_autocmd("WinClosed", {
     pattern = tostring(float),
