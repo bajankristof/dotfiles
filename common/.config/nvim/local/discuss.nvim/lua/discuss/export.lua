@@ -18,6 +18,18 @@ local function header(c)
   return ref
 end
 
+-- The mention already points the agent at the full range, so a long snippet only needs its ends.
+local LINES_PER_END = 10
+
+local function shorten(lines)
+  if #lines <= 2 * LINES_PER_END then
+    return lines
+  end
+  local out = vim.list_slice(lines, 1, LINES_PER_END)
+  out[#out + 1] = (" … %d lines …"):format(#lines - 2 * LINES_PER_END)
+  return vim.list_extend(out, vim.list_slice(lines, #lines - LINES_PER_END + 1))
+end
+
 local function fence(lines)
   local longest = 0
   for _, line in ipairs(lines) do
@@ -41,9 +53,10 @@ function M.render(label, list)
 
   local out = { "# Discussion", "", "`" .. label .. "`" }
   for _, c in ipairs(sorted) do
-    local f = fence(c.snippet)
+    local snippet = shorten(c.snippet)
+    local f = fence(snippet)
     vim.list_extend(out, { "", "### " .. header(c), "", f .. "diff" })
-    vim.list_extend(out, c.snippet)
+    vim.list_extend(out, snippet)
     vim.list_extend(out, { f, "", c.body })
   end
   return table.concat(out, "\n")
