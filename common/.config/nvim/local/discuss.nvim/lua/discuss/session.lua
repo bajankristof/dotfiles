@@ -77,6 +77,24 @@ function M.next_index(s, direction, skip_reviewed)
   end
 end
 
+--- Index of the file at path, relative to the repo root.
+---@param path string?
+function M.find(s, path)
+  for i, file in ipairs(s.files) do
+    if file.path == path then
+      return i
+    end
+  end
+end
+
+function M.first_unreviewed(s)
+  for i, file in ipairs(s.files) do
+    if not s.reviewed[file.path] then
+      return i
+    end
+  end
+end
+
 function M.reviewed_count(s)
   return vim.tbl_count(s.reviewed)
 end

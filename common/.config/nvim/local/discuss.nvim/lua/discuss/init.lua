@@ -153,6 +153,7 @@ end
 --- including uncommitted changes; empty or nil for the working tree against HEAD.
 function M.open(spec)
   spec = spec or ""
+  local origin = vim.fn.resolve(vim.api.nvim_buf_get_name(0))
   local root = current_root()
   if not root then
     notify("Not inside a git repository", vim.log.levels.ERROR)
@@ -194,6 +195,9 @@ function M.open(spec)
   if switching then
     comments.save()
   end
+
+  local relative = vim.fs.relpath(root, origin)
+  s.index = session.find(s, relative) or session.first_unreviewed(s) or 1
 
   session.current = s
   ui.open(s)

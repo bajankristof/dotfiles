@@ -156,7 +156,7 @@ function M.open(s)
   s.right_win = vim.api.nvim_get_current_win()
   vim.cmd("leftabove vsplit")
   s.left_win = vim.api.nvim_get_current_win()
-  M.show(s, 1)
+  M.show(s, s.index)
 end
 
 function M.close(s)
