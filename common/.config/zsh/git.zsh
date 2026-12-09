@@ -24,6 +24,48 @@ function gff {
 FZF-EOF"
 }
 
+# Delete local branches whose upstream was deleted on the remote (e.g. merged PRs).
+function gbp {
+  git rev-parse --git-dir >/dev/null || return
+
+  local main=$(gmb) head=$(git symbolic-ref -q --short HEAD) b s up
+  local -a gone
+  local -A tip=(${=$(git for-each-ref --format='%(refname) %(objectname)' refs/remotes)})
+
+  (
+    for r in ${(u)${(f)"$(git for-each-ref --format='%(upstream:remotename)' refs/heads)"}:#.}; do
+      git remote prune $r >/dev/null &
+    done
+    wait
+  )
+
+  for b s up in ${=$(git for-each-ref refs/heads --format='%(if:equals=[gone])%(upstream:track)%(then)%(refname:short) %(objectname) %(upstream)%(end)')}; do
+    [[ $b == $main ]] && continue
+    if [[ $s == $tip[$up] ]] || {
+      git merge-base --is-ancestor $s $main@{u} ||
+      [[ $(git cherry $main@{u} $(git commit-tree "$s^{tree}" -p $(git merge-base $main@{u} $s) -m _)) == -* ]]
+    } 2>/dev/null; then
+      gone+=($b)
+    else
+      print -u2 "warning: skipping branch '$b': not fully merged into '$main'"
+    fi
+  done
+
+  if [[ -n $head ]] && (( ${gone[(Ie)$head]} )) && ! git diff --quiet HEAD; then
+    print -u2 "warning: skipping branch '$head': you have uncommitted changes"
+    gone=(${gone:#$head})
+  fi
+  (( $#gone )) || return 0
+
+  print "The following branches will be deleted:"; print -l "\t"${^gone}
+  read -q "?Delete these branches? [y/N] " || { echo; return 1 }
+  echo
+  if (( ${gone[(Ie)$head]} )); then
+    git switch $main || return
+  fi
+  git branch -D $gone
+}
+
 alias g='git'
 alias ga='git add'
 alias gaa='git add .'
