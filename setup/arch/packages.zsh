@@ -88,6 +88,10 @@ export PACKAGES=(
   yq
   zoxide
 
+  # Claude Code
+  bubblewrap
+  socat
+
   # Fun
   discord
   gamemode
