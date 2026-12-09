@@ -142,7 +142,9 @@ end
 
 local function quickfix_items(s)
   return vim.tbl_map(function(f)
-    return { text = ("%s %s %s"):format(s.reviewed[f.path] and "[x]" or "[ ]", f.status, f.path) }
+    local n = comments.count(f.path, f.old_path)
+    local count = n == 0 and "" or (" (%d comment%s)"):format(n, n == 1 and "" or "s")
+    return { text = ("%s %s %s%s"):format(s.reviewed[f.path] and "[x]" or "[ ]", f.status, f.path, count) }
   end, s.files)
 end
 

@@ -55,6 +55,17 @@ function M.in_file(path, side)
   return found
 end
 
+--- Number of comments on either side of a file.
+function M.count(path, old_path)
+  local n = 0
+  for _, c in ipairs(state.list) do
+    if (c.side == "new" and c.path == path) or (c.side == "old" and c.path == old_path) then
+      n = n + 1
+    end
+  end
+  return n
+end
+
 function M.upsert(c)
   if not vim.list_contains(state.list, c) then
     table.insert(state.list, c)

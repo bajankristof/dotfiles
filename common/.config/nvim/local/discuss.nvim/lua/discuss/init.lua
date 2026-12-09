@@ -305,6 +305,7 @@ function M.comment()
       comments.save()
       if session.current == s then
         ui.render(s)
+        ui.refresh_files(s)
       end
     end,
   })
@@ -330,6 +331,7 @@ function M.drop_comment()
   comments.remove(c)
   comments.save()
   ui.render(s)
+  ui.refresh_files(s)
   notify("Comment dropped")
 end
 
