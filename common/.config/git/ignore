@@ -1,3 +1,5 @@
 **/.claude/settings.local.json
 **/.claude/.cc-writes/
 **/.opencode/
+**/mise.local.toml
+**/.mise.local.toml
