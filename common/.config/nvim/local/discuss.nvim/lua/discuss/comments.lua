@@ -12,7 +12,7 @@ local M = {}
 ---@field snippet string[]
 ---@field body string
 
-local state = { git_dir = nil, range = "", list = {} }
+local state = { git_dir = nil, range = "", label = "", list = {} }
 
 local function dir(git_dir)
   return git_dir .. "/discuss"
@@ -33,8 +33,8 @@ function M.read(git_dir)
   return data
 end
 
-function M.load(git_dir, range, list)
-  state = { git_dir = git_dir, range = range, list = list }
+function M.load(git_dir, range, label, list)
+  state = { git_dir = git_dir, range = range, label = label, list = list }
 end
 
 function M.find(path, side, line)
@@ -74,7 +74,7 @@ function M.save()
   local d = dir(state.git_dir)
   vim.fn.mkdir(d, "p")
   vim.fn.writefile({ vim.json.encode({ version = 1, range = state.range, comments = state.list }) }, d .. "/comments.json")
-  vim.fn.writefile(vim.split(export.render(state.range, state.list), "\n", { plain = true }), d .. "/review.md")
+  vim.fn.writefile(vim.split(export.render(state.label, state.list), "\n", { plain = true }), d .. "/review.md")
 end
 
 function M.review_path(git_dir)

@@ -36,6 +36,19 @@ function M.head(root)
   return commit(root, "HEAD")
 end
 
+--- The branch feature branches merge into: origin/HEAD, else main, else master.
+function M.default_branch(root)
+  local remote = trimmed(root, { "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD" })
+  if remote then
+    return remote
+  end
+  for _, name in ipairs({ "main", "master" }) do
+    if commit(root, name) then
+      return name
+    end
+  end
+end
+
 --- Turns a range spec into commit ids; a nil right side means the working tree.
 ---@return string? left, string? right, string? err
 function M.resolve(root, spec)
@@ -45,6 +58,19 @@ function M.resolve(root, spec)
       return nil, nil, "The repository has no commits yet"
     end
     return head, nil
+  end
+
+  if spec == "branch" then
+    local base = M.default_branch(root)
+    local head = M.head(root)
+    if not base or not head then
+      return nil, nil, "No default branch to compare with"
+    end
+    local left = trimmed(root, { "merge-base", base, head })
+    if not left then
+      return nil, nil, "No merge base with " .. base
+    end
+    return left, nil
   end
 
   local a, sep, b = spec:match("^(.-)(%.%.%.?)(.*)$")

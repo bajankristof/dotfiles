@@ -28,9 +28,9 @@ local function fence(lines)
   return string.rep("`", math.max(3, longest + 1))
 end
 
----@param range string
+---@param label string Human-readable range.
 ---@param list discuss.Comment[]
-function M.render(range, list)
+function M.render(label, list)
   local sorted = { unpack(list) }
   table.sort(sorted, function(a, b)
     if a.path ~= b.path then
@@ -39,7 +39,7 @@ function M.render(range, list)
     return a.first < b.first
   end)
 
-  local out = { "# Discussion", "", "`" .. (range == "" and "working tree" or range) .. "`" }
+  local out = { "# Discussion", "", "`" .. label .. "`" }
   for _, c in ipairs(sorted) do
     local f = fence(c.snippet)
     vim.list_extend(out, { "", "### " .. header(c), "", f .. "diff" })

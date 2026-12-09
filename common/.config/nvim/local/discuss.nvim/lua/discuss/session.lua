@@ -6,6 +6,7 @@ local M = {}
 ---@field root string
 ---@field git_dir string
 ---@field spec string Range as typed; "" is the working tree.
+---@field label string Human-readable range, for titles and the export.
 ---@field left string
 ---@field right string? Nil when the right side is the working tree.
 ---@field head string
@@ -39,6 +40,7 @@ function M.new(root, spec)
     root = root,
     git_dir = git.git_dir(root),
     spec = spec,
+    label = spec == "branch" and (git.default_branch(root) .. "...working tree") or M.label(spec),
     left = left,
     right = right,
     head = head,

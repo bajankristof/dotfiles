@@ -8,6 +8,8 @@ local ui = require("discuss.ui")
 local M = {}
 
 local subcommands = { yank = "yank", ["yank!"] = "yank_and_finish", close = "close", finish = "finish" }
+-- Ranges that complete like subcommands but are passed to open().
+local ranges = { "branch" }
 
 local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = "discuss" })
@@ -130,7 +132,7 @@ function M.complete(lead)
   local prefix, rest = lead:match("^(.*%.%.%.?)(.*)$")
   prefix, rest = prefix or "", rest or lead
 
-  local candidates = prefix == "" and vim.tbl_keys(subcommands) or {}
+  local candidates = prefix == "" and vim.list_extend(vim.tbl_keys(subcommands), ranges) or {}
   local root = current_root()
   if root then
     vim.list_extend(candidates, git.refs(root))
@@ -147,7 +149,8 @@ function M.complete(lead)
 end
 
 --- Opens a discussion in a new tab.
----@param spec? string A commit (`abc123`), `A..B`, `A...B`; empty or nil for the working tree against HEAD.
+---@param spec? string A commit (`abc123`), `A..B`, `A...B`, `branch` for everything since the default branch,
+--- including uncommitted changes; empty or nil for the working tree against HEAD.
 function M.open(spec)
   spec = spec or ""
   local root = current_root()
@@ -187,7 +190,7 @@ function M.open(spec)
       return
     end
   end
-  comments.load(s.git_dir, spec, list)
+  comments.load(s.git_dir, spec, s.label, list)
   if switching then
     comments.save()
   end

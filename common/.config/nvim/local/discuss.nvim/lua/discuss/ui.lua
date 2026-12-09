@@ -137,7 +137,7 @@ local function update_folds(s)
 end
 
 local function quickfix_title(s)
-  return "Discussion: " .. session.label(s.spec)
+  return "Discussion: " .. s.label
 end
 
 local function quickfix_items(s)
