@@ -1,3 +1,4 @@
+local config = require("discuss.config")
 local git = require("discuss.git")
 
 local M = {}
@@ -35,6 +36,10 @@ function M.new(root, spec)
     return nil, files_err
   end
 
+  files = vim.tbl_filter(function(file)
+    return not M.ignored(file.path)
+  end, files)
+
   local head = git.head(root)
   return {
     root = root,
@@ -51,6 +56,17 @@ function M.new(root, spec)
     show_full_file = false,
     mapped = {},
   }
+end
+
+--- Whether path matches one of the ignore globs.
+function M.ignored(path)
+  local name = vim.fs.basename(path)
+  for _, pattern in ipairs(config.options.ignore) do
+    if vim.glob.to_lpeg(pattern):match(pattern:find("/") and path or name) then
+      return true
+    end
+  end
+  return false
 end
 
 --- Whether the right side can be the file on disk, so LSP works and line numbers match.

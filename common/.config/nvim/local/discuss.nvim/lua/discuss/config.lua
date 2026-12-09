@@ -5,6 +5,8 @@ M.defaults = {
   register = "+",
   -- Sign shown next to commented lines.
   sign = "",
+  -- Globs of files to leave out of discussions; a pattern without a slash matches the file name in any folder.
+  ignore = {},
   -- Keys mapped in discussion buffers only; set one to false to skip it, or keys = false for none.
   keys = {
     next_unreviewed = "]f",
