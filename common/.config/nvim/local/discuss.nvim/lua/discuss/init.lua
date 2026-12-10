@@ -188,11 +188,7 @@ function M.open(spec)
   local reviewed = stored and stored.reviewed or {}
   local switching = stored ~= nil and stored.range ~= spec
   if switching and (#list > 0 or next(reviewed)) then
-    local msg = ("Keep %d comments and %d reviewed marks from %s?"):format(
-      #list,
-      vim.tbl_count(reviewed),
-      session.label(stored.range)
-    )
+    local msg = ("Keep the stored discussion from %s?"):format(session.label(stored.range))
     local choice = vim.fn.confirm(msg, "&Keep\n&Discard\n&Cancel", 1)
     if choice == 2 then
       list, reviewed = {}, {}
@@ -230,8 +226,7 @@ function M.finish(opts)
   end
   local stored = comments.read(git_dir)
   if stored and #stored.comments > 0 and (not opts or opts.confirm ~= false) then
-    local msg = ("Delete %d comments?"):format(#stored.comments)
-    if vim.fn.confirm(msg, "&Yes\n&No", 2) ~= 1 then
+    if vim.fn.confirm("Delete the stored discussion?", "&Yes\n&No", 2) ~= 1 then
       return
     end
   end
