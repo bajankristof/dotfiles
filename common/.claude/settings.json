@@ -235,6 +235,7 @@
       "cloudflared *"
     ],
     "filesystem": {
+      "allowRead": ["~/.aws"],
       "allowWrite": ["~/.cache"],
       "denyWrite": ["~/.claude/statusline"],
       "denyRead": [
