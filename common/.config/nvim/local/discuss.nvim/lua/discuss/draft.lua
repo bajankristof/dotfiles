@@ -1,5 +1,6 @@
 local M = {}
 
+--- The buffer with this name, if one exists.
 local function find(name)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_get_name(buf) == name then

@@ -3,6 +3,7 @@ local M = {}
 -- Git's well-known empty tree, the parent side of a root commit.
 M.EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
+--- Runs git; returns stdout, or nil and stderr on failure.
 local function run(cwd, args)
   local result = vim.system(vim.list_extend({ "git" }, args), { cwd = cwd, text = true }):wait()
   if result.code ~= 0 then
@@ -11,27 +12,33 @@ local function run(cwd, args)
   return result.stdout
 end
 
+--- Like run(), with surrounding whitespace removed.
 local function trimmed(cwd, args)
   local out, err = run(cwd, args)
   return out and vim.trim(out), err
 end
 
+--- Splits NUL-separated output from a -z command.
 local function split(out)
   return vim.split(out or "", "\0", { plain = true, trimempty = true })
 end
 
+--- Full id of the commit rev names, or nil.
 local function commit(root, rev)
   return (trimmed(root, { "rev-parse", "--verify", "--quiet", "--end-of-options", rev .. "^{commit}" }))
 end
 
+--- Top folder of the repo containing dir, or nil outside a repo.
 function M.root(dir)
   return (trimmed(dir, { "rev-parse", "--show-toplevel" }))
 end
 
+--- Absolute path of the repo's .git folder.
 function M.git_dir(root)
   return (trimmed(root, { "rev-parse", "--absolute-git-dir" }))
 end
 
+--- Commit id of HEAD, or nil when there are no commits.
 function M.head(root)
   return commit(root, "HEAD")
 end
@@ -144,6 +151,7 @@ function M.dirty(root)
   return set
 end
 
+--- Content of path at rev, or nil when it doesn't exist there.
 function M.show(root, rev, path)
   return (run(root, { "cat-file", "blob", rev .. ":" .. path }))
 end
@@ -154,6 +162,7 @@ function M.content_id(root, rev, path)
   return trimmed(root, args) or ""
 end
 
+--- Short names of branches, remote branches and tags, for completion.
 function M.refs(root)
   local out = run(root, { "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes", "refs/tags" })
   return vim.split(out or "", "\n", { plain = true, trimempty = true })

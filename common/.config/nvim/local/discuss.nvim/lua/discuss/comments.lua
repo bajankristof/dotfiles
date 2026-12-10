@@ -14,6 +14,7 @@ local M = {}
 
 local state = { git_dir = nil, range = "", label = "", list = {}, reviewed = {} }
 
+--- Folder that holds a repo's discussion files.
 local function dir(git_dir)
   return git_dir .. "/discuss"
 end
@@ -40,6 +41,7 @@ function M.load(git_dir, range, label, list, reviewed)
   state = { git_dir = git_dir, range = range, label = label, list = list, reviewed = reviewed }
 end
 
+--- The comment whose range covers line on that side of path, if any.
 function M.find(path, side, line)
   for _, c in ipairs(state.list) do
     if c.path == path and c.side == side and line >= c.first and line <= c.last then
@@ -48,6 +50,8 @@ function M.find(path, side, line)
   end
 end
 
+--- Comments on one side of a file, sorted by first line.
+---@return discuss.Comment[]
 function M.in_file(path, side)
   local found = vim.tbl_filter(function(c)
     return c.path == path and c.side == side
@@ -69,12 +73,14 @@ function M.count(path, old_path)
   return n
 end
 
+--- Adds a new comment; an edited one is already in the list.
 function M.upsert(c)
   if not vim.list_contains(state.list, c) then
     table.insert(state.list, c)
   end
 end
 
+--- Removes a comment from the list.
 function M.remove(c)
   for i, x in ipairs(state.list) do
     if x == c then
@@ -84,6 +90,7 @@ function M.remove(c)
   end
 end
 
+--- Writes state.json, and review.md while there are comments.
 function M.save()
   local d = dir(state.git_dir)
   vim.fn.mkdir(d, "p")
@@ -96,10 +103,12 @@ function M.save()
   end
 end
 
+--- Path of the exported review.
 function M.review_path(git_dir)
   return dir(git_dir) .. "/review.md"
 end
 
+--- Deletes every stored file of the discussion.
 function M.delete(git_dir)
   vim.fn.delete(dir(git_dir), "rf")
 end

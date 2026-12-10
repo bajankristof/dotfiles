@@ -20,6 +20,7 @@ function M.read_prefix(path, size)
   return data
 end
 
+--- Whether content contains a NUL byte, git's test for binary.
 function M.is_binary(content)
   return content ~= nil and content:find("\0", 1, true) ~= nil
 end

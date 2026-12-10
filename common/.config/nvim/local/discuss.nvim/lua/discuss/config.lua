@@ -25,6 +25,7 @@ M.defaults = {
 
 M.options = vim.deepcopy(M.defaults)
 
+--- Merges user options over the defaults; keys = false turns off every key.
 function M.setup(opts)
   M.options = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts or {})
   if M.options.keys == false then

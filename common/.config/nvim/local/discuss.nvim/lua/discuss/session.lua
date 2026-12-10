@@ -74,10 +74,12 @@ function M.is_real(s, file)
   return file.status ~= "D" and (s.right == nil or (s.right == s.head and not s.dirty[file.path]))
 end
 
+--- Readable name of a range spec.
 function M.label(spec)
   return spec == "" and "working tree" or spec
 end
 
+--- Short commit id, or "working tree" for nil.
 function M.short(rev)
   return rev and rev:sub(1, 7) or "working tree"
 end
@@ -121,6 +123,7 @@ function M.find(s, path)
   end
 end
 
+--- Index of the first unreviewed file, or nil when all are reviewed.
 function M.first_unreviewed(s)
   for i, file in ipairs(s.files) do
     if not s.reviewed[file.path] then
@@ -129,6 +132,7 @@ function M.first_unreviewed(s)
   end
 end
 
+--- Number of files marked reviewed.
 function M.reviewed_count(s)
   return vim.tbl_count(s.reviewed)
 end

@@ -1,5 +1,6 @@
 local M = {}
 
+--- Heading of a comment: a Claude Code mention for new lines, plain text for removed ones.
 local function header(c)
   local short = c.rev and c.rev:sub(1, 7)
   if c.side == "old" then
@@ -21,6 +22,7 @@ end
 -- The mention already points the agent at the full range, so a long snippet only needs its ends.
 local LINES_PER_END = 10
 
+--- Keeps the first and last lines of a long snippet, with a count of what was cut.
 local function shorten(lines)
   if #lines <= 2 * LINES_PER_END then
     return lines
@@ -30,6 +32,7 @@ local function shorten(lines)
   return vim.list_extend(out, vim.list_slice(lines, #lines - LINES_PER_END + 1))
 end
 
+--- A code fence longer than any backtick run in lines.
 local function fence(lines)
   local longest = 0
   for _, line in ipairs(lines) do

@@ -22,6 +22,7 @@ local key_modes = {
   prev_comment = "n",
 }
 
+--- A read-only buffer with these lines, reused by name; path picks the filetype.
 local function scratch(name, lines, path)
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_get_name(buf) == name then
@@ -43,6 +44,7 @@ local function scratch(name, lines, path)
   return buf
 end
 
+--- Buffers for both sides of file; diffable is false for binary files.
 ---@return integer left, integer right, boolean diffable
 local function buffers(s, file)
   local real = session.is_real(s, file)
@@ -76,6 +78,7 @@ local function buffers(s, file)
   return left, right, true
 end
 
+--- Sets the file, revision and progress line above both diff windows.
 local function winbars(s)
   local file = s.files[s.index]
   local left_rev = file.status == "A" and "(none)" or session.short(s.left)
@@ -94,6 +97,7 @@ local function winbars(s)
   )
 end
 
+--- First line of a comment, cut to fit as virtual text.
 local function preview(body)
   local first = body:match("^[^\n]*")
   if vim.fn.strchars(first) > 60 then
@@ -102,6 +106,7 @@ local function preview(body)
   return first
 end
 
+--- Maps the discussion keys in bufs, once per buffer.
 local function attach(s, bufs)
   for _, buf in ipairs(bufs) do
     if not s.mapped[buf] then
@@ -117,6 +122,7 @@ local function attach(s, bufs)
   end
 end
 
+--- Resets the window options a discussion sets.
 -- Neovim reuses a buffer's last window options when it is shown again, so these must be reset before it leaves.
 local function reset_window(win)
   if win and vim.api.nvim_win_is_valid(win) then
@@ -154,10 +160,12 @@ local function update_folds(s)
   end
 end
 
+--- Title that marks the quickfix list as this discussion's file list.
 local function quickfix_title(s)
   return "Discussion: " .. s.label
 end
 
+--- One quickfix entry per file, with reviewed state and comment count.
 local function quickfix_items(s)
   return vim.tbl_map(function(f)
     local n = comments.count(f.path, f.old_path)
@@ -166,6 +174,7 @@ local function quickfix_items(s)
   end, s.files)
 end
 
+--- Opens the discussion tab with two diff windows and shows the current file.
 function M.open(s)
   vim.cmd("tabnew")
   s.tab = vim.api.nvim_get_current_tabpage()
@@ -187,6 +196,7 @@ function M.open(s)
   M.show(s, s.index)
 end
 
+--- Undoes the discussion's changes to windows and buffers, then closes its tab.
 function M.close(s)
   detach(s)
   if s.tab and vim.api.nvim_tabpage_is_valid(s.tab) then
@@ -197,6 +207,7 @@ function M.close(s)
   end
 end
 
+--- Shows file index in the diff windows.
 function M.show(s, index)
   detach(s)
   s.index = index
@@ -247,11 +258,13 @@ function M.render(s)
   winbars(s)
 end
 
+--- Switches between showing only the changes and the full file.
 function M.toggle_full_file(s)
   s.show_full_file = not s.show_full_file
   update_folds(s)
 end
 
+--- Opens the file list in quickfix; <CR> shows a file in the discussion.
 function M.files(s)
   vim.fn.setqflist({}, " ", { title = quickfix_title(s), items = quickfix_items(s), idx = s.index })
   vim.cmd("botright copen")

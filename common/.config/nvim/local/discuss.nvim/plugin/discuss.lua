@@ -5,6 +5,7 @@ vim.g.loaded_discuss = true
 
 local group = vim.api.nvim_create_augroup("discuss", {})
 
+--- Links the plugin's highlight groups, unless the colorscheme defines them.
 local function define_highlights()
   vim.api.nvim_set_hl(0, "DiscussSign", { link = "DiagnosticInfo", default = true })
   vim.api.nvim_set_hl(0, "DiscussPreview", { link = "Comment", default = true })

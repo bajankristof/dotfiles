@@ -11,10 +11,12 @@ local subcommands = { yank = "yank", ["yank!"] = "yank_and_finish", close = "clo
 -- Ranges that complete like subcommands but are passed to open().
 local ranges = { "branch" }
 
+--- Shows a message titled discuss.
 local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = "discuss" })
 end
 
+--- The active discussion, or nil after warning that there is none.
 local function current_session()
   local s = session.current
   if not s then
@@ -33,6 +35,7 @@ local function current_root()
   return git.root(dir)
 end
 
+--- Git folder of the active discussion, or of the current buffer's repo.
 local function current_git_dir()
   local s = session.current
   if s then
@@ -42,6 +45,7 @@ local function current_git_dir()
   return root and git.git_dir(root)
 end
 
+--- Ends the active session and closes its tab, keeping what's stored.
 local function teardown()
   local s = session.current
   if not s then
