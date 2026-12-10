@@ -117,8 +117,18 @@ local function attach(s, bufs)
   end
 end
 
+-- Neovim reuses a buffer's last window options when it is shown again, so these must be reset before it leaves.
+local function reset_window(win)
+  if win and vim.api.nvim_win_is_valid(win) then
+    vim.wo[win].winbar = ""
+    vim.wo[win].foldenable = vim.go.foldenable
+  end
+end
+
 --- Undoes everything attach() and diffthis did to the windows and buffers.
 local function detach(s)
+  reset_window(s.left_win)
+  reset_window(s.right_win)
   if s.left_win and vim.api.nvim_win_is_valid(s.left_win) then
     vim.api.nvim_win_call(s.left_win, function()
       vim.cmd("diffoff!")
@@ -164,6 +174,16 @@ function M.open(s)
   s.right_win = vim.api.nvim_get_current_win()
   vim.cmd("leftabove vsplit")
   s.left_win = vim.api.nvim_get_current_win()
+  -- Closing the tab directly skips detach().
+  for _, win in ipairs({ s.left_win, s.right_win }) do
+    vim.api.nvim_create_autocmd("WinClosed", {
+      pattern = tostring(win),
+      once = true,
+      callback = function()
+        reset_window(win)
+      end,
+    })
+  end
   M.show(s, s.index)
 end
 
