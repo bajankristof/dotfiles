@@ -12,14 +12,14 @@ local M = {}
 ---@field snippet string[]
 ---@field body string
 
-local state = { git_dir = nil, range = "", label = "", list = {}, reviewed = {} }
+local state = { git_dir = nil, range = "", label = "", list = {}, reviewed = {}, summary = nil }
 
 --- Folder that holds a repo's discussion files.
 local function dir(git_dir)
   return git_dir .. "/discuss"
 end
 
----@return { range: string, comments: discuss.Comment[], reviewed: table<string, string> }?
+---@return { range: string, comments: discuss.Comment[], reviewed: table<string, string>, summary: string? }?
 function M.read(git_dir)
   local file = dir(git_dir) .. "/state.json"
   if vim.fn.filereadable(file) == 0 then
@@ -31,14 +31,27 @@ function M.read(git_dir)
   end
   data.range = data.range or ""
   data.comments = data.comments or {}
+  data.summary = type(data.summary) == "string" and data.summary or nil
   -- An empty table encodes as a JSON array.
   data.reviewed = type(data.reviewed) == "table" and not vim.islist(data.reviewed) and data.reviewed or {}
   return data
 end
 
 --- Sets what save() writes; reviewed is the session's own table, so marks are saved as they change.
-function M.load(git_dir, range, label, list, reviewed)
-  state = { git_dir = git_dir, range = range, label = label, list = list, reviewed = reviewed }
+function M.load(git_dir, range, label, list, reviewed, summary)
+  state = { git_dir = git_dir, range = range, label = label, list = list, reviewed = reviewed, summary = summary }
+end
+
+--- The comment about the changes as a whole, if one was written.
+---@return string?
+function M.summary()
+  return state.summary
+end
+
+--- Replaces the summary; nil deletes it.
+---@param body string?
+function M.set_summary(body)
+  state.summary = body
 end
 
 --- The comment whose range covers line on that side of path, if any.
@@ -90,14 +103,16 @@ function M.remove(c)
   end
 end
 
---- Writes state.json, and review.md while there are comments.
+--- Writes state.json, and review.md while there are comments or a summary.
 function M.save()
   local d = dir(state.git_dir)
   vim.fn.mkdir(d, "p")
-  local data = { version = 2, range = state.range, comments = state.list, reviewed = state.reviewed }
+  local data =
+    { version = 2, range = state.range, comments = state.list, reviewed = state.reviewed, summary = state.summary }
   vim.fn.writefile({ vim.json.encode(data) }, d .. "/state.json")
-  if #state.list > 0 then
-    vim.fn.writefile(vim.split(export.render(state.label, state.list), "\n", { plain = true }), d .. "/review.md")
+  if #state.list > 0 or state.summary then
+    local review = export.render(state.label, state.list, state.summary)
+    vim.fn.writefile(vim.split(review, "\n", { plain = true }), d .. "/review.md")
   else
     vim.fn.delete(d .. "/review.md")
   end

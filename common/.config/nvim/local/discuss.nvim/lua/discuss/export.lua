@@ -45,7 +45,8 @@ end
 
 ---@param label string Human-readable range.
 ---@param list discuss.Comment[]
-function M.render(label, list)
+---@param summary string? Comment about the changes as a whole, placed before the others.
+function M.render(label, list, summary)
   local sorted = { unpack(list) }
   table.sort(sorted, function(a, b)
     if a.path ~= b.path then
@@ -55,6 +56,9 @@ function M.render(label, list)
   end)
 
   local out = { "# Discussion", "", "`" .. label .. "`" }
+  if summary then
+    vim.list_extend(out, { "", summary })
+  end
   for _, c in ipairs(sorted) do
     local snippet = shorten(c.snippet)
     local f = fence(snippet)

@@ -7,7 +7,8 @@ local ui = require("discuss.ui")
 
 local M = {}
 
-local subcommands = { yank = "yank", ["yank!"] = "yank_and_finish", close = "close", finish = "finish" }
+local subcommands =
+  { summary = "summary", yank = "yank", ["yank!"] = "yank_and_finish", close = "close", finish = "finish" }
 -- Ranges that complete like subcommands but are passed to open().
 local ranges = { "branch" }
 
@@ -186,19 +187,19 @@ function M.open(spec)
   local stored = comments.read(s.git_dir)
   local list = stored and stored.comments or {}
   local reviewed = stored and stored.reviewed or {}
-  local switching = stored ~= nil and stored.range ~= spec
-  if switching and (#list > 0 or next(reviewed)) then
+  local summary = stored and stored.summary
+  if stored and stored.range ~= spec and (#list > 0 or next(reviewed) or summary) then
     local msg = ("Keep the stored discussion from %s?"):format(session.label(stored.range))
     local choice = vim.fn.confirm(msg, "&Keep\n&Discard\n&Cancel", 1)
     if choice == 2 then
-      list, reviewed = {}, {}
+      list, reviewed, summary = {}, {}, nil
     elseif choice ~= 1 then
       return
     end
   end
   session.restore_reviewed(s, reviewed)
-  comments.load(s.git_dir, spec, s.label, list, s.reviewed)
-  if switching then
+  comments.load(s.git_dir, spec, s.label, list, s.reviewed, summary)
+  if stored and stored.range ~= spec then
     comments.save()
   end
 
@@ -225,7 +226,8 @@ function M.finish(opts)
     return
   end
   local stored = comments.read(git_dir)
-  if stored and #stored.comments > 0 and (not opts or opts.confirm ~= false) then
+  local written = stored and (#stored.comments > 0 or stored.summary)
+  if written and (not opts or opts.confirm ~= false) then
     if vim.fn.confirm("Delete the stored discussion?", "&Yes\n&No", 2) ~= 1 then
       return
     end
@@ -241,7 +243,7 @@ function M.yank()
   local git_dir = current_git_dir()
   local path = git_dir and comments.review_path(git_dir)
   if not path or vim.fn.filereadable(path) == 0 then
-    notify("No comments yet", vim.log.levels.WARN)
+    notify("Nothing written yet", vim.log.levels.WARN)
     return false
   end
   local review = table.concat(vim.fn.readfile(path), "\n")
@@ -315,6 +317,26 @@ function M.comment()
       if session.current == s then
         ui.render(s)
         ui.refresh_files(s)
+      end
+    end,
+  })
+end
+
+--- Writes or edits the comment about the changes as a whole.
+function M.summary()
+  local s = current_session()
+  if not s then
+    return
+  end
+  draft.open({
+    name = "discuss://summary",
+    title = "Summary",
+    body = comments.summary(),
+    on_write = function(body)
+      comments.set_summary(body)
+      comments.save()
+      if session.current == s then
+        ui.render(s)
       end
     end,
   })

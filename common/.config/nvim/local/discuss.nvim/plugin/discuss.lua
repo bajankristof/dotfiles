@@ -29,7 +29,7 @@ vim.api.nvim_create_user_command("Discuss", function(opts)
   require("discuss").command(opts.fargs)
 end, {
   nargs = "?",
-  desc = "Discuss a diff: :Discuss [rev|yank|yank!|close|finish]",
+  desc = "Discuss a diff: :Discuss [rev|summary|yank|yank!|close|finish]",
   complete = function(lead)
     return require("discuss").complete(lead)
   end,
@@ -42,6 +42,7 @@ local plugs = {
   { "prev-file", "prev_file", "n" },
   { "comment", "comment", { "n", "x" } },
   { "drop-comment", "drop_comment", "n" },
+  { "summary", "summary", "n" },
   { "toggle-reviewed", "toggle_reviewed", "n" },
   { "toggle-full-file", "toggle_full_file", "n" },
   { "files", "files", "n" },

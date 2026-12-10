@@ -15,6 +15,7 @@ M.defaults = {
     prev_file = "[F",
     comment = "<localleader>c",
     drop_comment = "<localleader>d",
+    summary = "<localleader>s",
     toggle_reviewed = "<localleader>r",
     toggle_full_file = "<localleader>e",
     files = "<localleader>f",

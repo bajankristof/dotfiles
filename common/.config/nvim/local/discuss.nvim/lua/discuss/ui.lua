@@ -15,6 +15,7 @@ local key_modes = {
   prev_file = "n",
   comment = { "n", "x" },
   drop_comment = "n",
+  summary = "n",
   toggle_reviewed = "n",
   toggle_full_file = "n",
   files = "n",
@@ -85,10 +86,11 @@ local function winbars(s)
   local reviewed = s.reviewed[file.path] and "  ✓ reviewed" or ""
   vim.wo[s.left_win].winbar = util.escape_statusline((" %s  %s"):format(left_rev, file.old_path))
   vim.wo[s.right_win].winbar = util.escape_statusline(
-    (" [%d/%d · %d reviewed] %s %s  %s%s"):format(
+    (" [%d/%d · %d reviewed%s] %s %s  %s%s"):format(
       s.index,
       #s.files,
       session.reviewed_count(s),
+      comments.summary() and " · summary" or "",
       file.status,
       file.path,
       session.short(s.right),
