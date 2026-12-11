@@ -18,6 +18,13 @@ if ! command -v yay &> /dev/null; then
   green 'done'
 fi
 
+if ! grep -q '^IgnorePkg *= *jack2$' /etc/pacman.conf; then
+  blue 'Setting up pacman...'
+  sudo sed -i '/^\[options\]/a IgnorePkg = jack2' /etc/pacman.conf
+  green 'done'
+  echo ''
+fi
+
 blue 'Installing packages...'
 sudo pacman -Syu --needed --noconfirm "${PACKAGES[@]}"
 green 'done'
