@@ -15,13 +15,13 @@ hl.monitor({
   scale         = "2",
   bitdepth      = 10,
   cm            = "hdr",
-  sdr_eotf      = "srgb",
-  sdrbrightness = 3,
+  sdr_eotf      = "gamma22",
+  sdrbrightness = 1,
   sdrsaturation = 0.9,
   sdr_min_luminance = 0,
-  sdr_max_luminance = 180,
+  sdr_max_luminance = 450,
   min_luminance = 0,
-  max_luminance = 600,
+  max_luminance = 630,
 })
 
 
@@ -47,7 +47,7 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("noctalia")
   hl.exec_cmd("vicinae server")
   hl.exec_cmd(onePassword .. " --silent")
-  hl.exec_cmd("steam -silent")
+  hl.exec_cmd(steam .. " -silent")
   hl.exec_cmd("wl-paste --type text --watch cliphist store")
   hl.exec_cmd("wl-paste --type image --watch cliphist store")
   hl.exec_cmd('gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3"')
@@ -276,71 +276,66 @@ hl.device({
 ---- KEYBINDINGS ----
 ---------------------
 
-local mainMod = "SUPER" -- Sets "Windows" key as main modifier
-
-local screenshotDir = "~/Pictures/Screenshots"
-
--- Hyprland 0.55+ has bug where releasing the key after the modifiers (when used together with send_shortcut)
--- causes the key to be sent infinitely.
--- As a workaround, we send the key down and up events with a small delay in between.
--- https://github.com/hyprwm/Hyprland/discussions/14099
-local function send_shortcut(mods, key)
-  return function()
-    hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down", window = "activewindow" }))
-
-    hl.timer(function()
-      hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up", window = "activewindow" }))
-    end, { timeout = 50, type = "oneshot" })
-  end
-end
-
 -- See https://wiki.hypr.land/Configuring/Basics/Binds/
-hl.bind(mainMod .. " + semicolon",      hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + Q",              hl.dsp.window.close())
-hl.bind(mainMod .. " + M",              hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
-hl.bind(mainMod .. " + E",              hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + space",          hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + SHIFT + space",  hl.dsp.exec_cmd(onePassword .. " --quick-access"))
-hl.bind(mainMod .. " + B",              hl.dsp.exec_cmd(browser))
-hl.bind(mainMod .. " + G",              hl.dsp.exec_cmd(steam))
-hl.bind(mainMod .. " + apostrophe",     hl.dsp.exec_cmd(messenger))
-hl.bind(mainMod .. " + SHIFT + return", hl.dsp.window.fullscreen({ mode = "maximized" }))
-hl.bind(mainMod .. " + ALT + return",   hl.dsp.window.fullscreen({ mode = "fullscreen" }))
-hl.bind("Print",                        hl.dsp.exec_cmd("grim -g \"$(slurp)\" " .. screenshotDir .. "/$(date +%Y-%m-%d_%H-%M-%S).png"))
+hl.bind("SUPER + semicolon",      hl.dsp.exec_cmd(terminal))
+hl.bind("SUPER + Q",              hl.dsp.window.close())
+hl.bind("SUPER + M",              hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
+hl.bind("SUPER + E",              hl.dsp.exec_cmd(fileManager))
+hl.bind("SUPER + space",          hl.dsp.exec_cmd(menu))
+hl.bind("SUPER + SHIFT + space",  hl.dsp.exec_cmd(onePassword .. " --quick-access"))
+hl.bind("SUPER + B",              hl.dsp.exec_cmd(browser))
+hl.bind("SUPER + G",              hl.dsp.exec_cmd(steam))
+hl.bind("SUPER + apostrophe",     hl.dsp.exec_cmd(messenger))
+hl.bind("SUPER + SHIFT + return", hl.dsp.window.fullscreen({ mode = "maximized" }))
+hl.bind("SUPER + ALT + return",   hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+hl.bind("Print",                        hl.dsp.exec_cmd("grim -g \"$(slurp)\" ~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png"))
 
 -- MacOS-like shortcuts
-hl.bind("SUPER + A",         send_shortcut("CTRL", "A"))
-hl.bind("SUPER + C",         send_shortcut("CTRL", "Insert"))
-hl.bind("SUPER + V",         send_shortcut("SHIFT", "Insert"))
-hl.bind("SUPER + X",         send_shortcut("CTRL", "X"))
-hl.bind("SUPER + SHIFT + X", send_shortcut("CTRL SHIFT", "X"))
-hl.bind("SUPER + F",         send_shortcut("CTRL", "F"))
-hl.bind("SUPER + W",         send_shortcut("CTRL", "W"))
-hl.bind("SUPER + T",         send_shortcut("CTRL", "T"))
-hl.bind("SUPER + R",         send_shortcut("CTRL", "R"))
-hl.bind("SUPER + S",         send_shortcut("CTRL", "S"))
+hl.bind("SUPER + A",         hl.dsp.send_shortcut({ mods = "CTRL", key = "A" }))
+hl.bind("SUPER + C",         hl.dsp.send_shortcut({ mods = "CTRL", key = "Insert" }))
+hl.bind("SUPER + V",         hl.dsp.send_shortcut({ mods = "SHIFT", key = "Insert" }))
+hl.bind("SUPER + X",         hl.dsp.send_shortcut({ mods = "CTRL", key = "X" }))
+hl.bind("SUPER + SHIFT + X", hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "X" }))
+hl.bind("SUPER + F",         hl.dsp.send_shortcut({ mods = "CTRL", key = "F" }))
+hl.bind("SUPER + W",         hl.dsp.send_shortcut({ mods = "CTRL", key = "W" }))
+hl.bind("SUPER + T",         hl.dsp.send_shortcut({ mods = "CTRL", key = "T" }))
+hl.bind("SUPER + R",         hl.dsp.send_shortcut({ mods = "CTRL", key = "R" }))
+hl.bind("SUPER + S",         hl.dsp.send_shortcut({ mods = "CTRL", key = "S" }))
 
--- Move focus with mainMod SHIFT + vim keys
-hl.bind(mainMod .. " + SHIFT + H", hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + SHIFT + L", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + SHIFT + J", hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + SHIFT + K", hl.dsp.focus({ direction = "down" }))
+-- Move focus with SUPER + SHIFT + vim keys
+hl.bind("SUPER + SHIFT + H", hl.dsp.focus({ direction = "left" }))
+hl.bind("SUPER + SHIFT + L", hl.dsp.focus({ direction = "right" }))
+hl.bind("SUPER + SHIFT + J", hl.dsp.focus({ direction = "up" }))
+hl.bind("SUPER + SHIFT + K", hl.dsp.focus({ direction = "down" }))
 
--- Switch workspaces with mainMod + [0-9]
--- Move active window to a workspace with mainMod + SHIFT + [0-9]
+-- Switch workspaces with SUPER + [0-9]
+-- Move active window to a workspace with SUPER + SHIFT + [0-9]
 for i = 1, 10 do
   local key = i % 10 -- 10 maps to key 0
-  hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
-  hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+  hl.bind("SUPER + " .. key,         hl.dsp.focus({ workspace = i }))
+  hl.bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
 end
 
--- Scroll through existing workspaces with mainMod + scroll
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+-- Scroll through existing workspaces with SUPER + TAB
+-- With only one workspace, jump to the first empty one instead
+hl.bind("SUPER + TAB", function()
+  local seen = 0
+  for _, ws in ipairs(hl.get_workspaces()) do
+    if not ws.special then
+      seen = seen + 1
+      if seen > 1 then
+        return hl.dispatch(hl.dsp.focus({ workspace = "e+1" }))
+      end
+    end
+  end
 
--- Move/resize windows with mainMod + LMB/RMB and dragging
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+  hl.dispatch(hl.dsp.focus({ workspace = "empty" }))
+end)
+hl.bind("SUPER + SHIFT + TAB",   hl.dsp.focus({ workspace = "e-1" }))
+
+-- Move/resize windows with SUPER + LMB/RMB and dragging
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })

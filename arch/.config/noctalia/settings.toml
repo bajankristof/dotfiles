@@ -1,10 +1,13 @@
-config_version = 16
+config_version = 20
+
+[audio]
+colorize_icons = true
 
 [bar.default]
-background_opacity = 0.99999997764825821
+background_opacity = 0.9999999776482582
 border = "surface_container"
 capsule = true
-end = [ "group:g2", "bluetooth", "volume", "session" ]
+end = [ "group:g3", "group:g2", "bluetooth", "volume", "session" ]
 font_family = "JetBrainsMono Nerd Font Propo"
 margin_ends = 0
 padding = 16
@@ -36,6 +39,17 @@ widget_spacing = 8
     opacity = 1.0
     padding = 6.0
 
+    [[bar.default.capsule_group]]
+    accordion = false
+    accordion_direction = "end"
+    border_width = 1.0
+    enabled = true
+    fill = "surface"
+    id = "g3"
+    members = [ "cpu", "temp" ]
+    opacity = 1.0
+    padding = 6.0
+
 [[control_center.shortcuts]]
 type = "bluetooth"
 
@@ -54,13 +68,21 @@ type = "system"
 [[control_center.shortcuts]]
 type = "weather"
 
+[dock]
+colorize_icons = true
+
 [location]
 auto_locate = true
 
 [lockscreen_widgets]
 enabled = false
 schema_version = 2
-widget_order = [ "lockscreen-login-box@WAYLAND-1", "lockscreen-login-box@FALLBACK", "lockscreen-login-box@HDMI-A-1" ]
+widget_order = [
+    "lockscreen-login-box@WAYLAND-1",
+    "lockscreen-login-box@FALLBACK",
+    "lockscreen-login-box@HDMI-A-1",
+    "lockscreen-login-box@HDMI-A-2"
+]
 
     [lockscreen_widgets.grid]
     cell_size = 16
@@ -90,6 +112,7 @@ widget_order = [ "lockscreen-login-box@WAYLAND-1", "lockscreen-login-box@FALLBAC
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
@@ -118,6 +141,36 @@ widget_order = [ "lockscreen-login-box@WAYLAND-1", "lockscreen-login-box@FALLBAC
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-2"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "HDMI-A-2"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-2".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
@@ -146,19 +199,30 @@ widget_order = [ "lockscreen-login-box@WAYLAND-1", "lockscreen-login-box@FALLBAC
         show_keyboard_layout = true
         show_login_button = true
         show_media = true
+        show_media_controls = true
         show_password_reveal = true
         show_session_buttons = true
         show_unlock_hint = true
         show_weather = true
 
+[notification]
+colorize_icons = true
+
 [shell]
 app_icon_color = "on_surface"
-app_icon_colorize = true
 font_family = "JetBrainsMono Nerd Font Propo"
+polkit_colorize_icons = true
+screen_time_colorize_icons = true
+
+    [shell.launcher]
+    colorize_icons = true
 
     [shell.panel]
     open_near_click_control_center = false
     transparency_mode = "glass"
+
+    [shell.window_switcher]
+    colorize_icons = true
 
 [theme]
 builtin = "Catppuccin"
@@ -174,9 +238,38 @@ directory = "~/.local/share/wallpapers"
     [wallpaper.default]
     path = "~/.local/share/wallpapers/keyswitch.jpg"
 
+[widget.active_window]
+colorize_icons = true
+
 [widget.audio_visualizer]
 width = 128
+
+[widget.cpu]
+capsule = false
+glyph = "cpu"
+interactive = false
+stat = "cpu_temp"
+visualization = "none"
 
 [widget.media]
 hide_when_idle = true
 hide_when_no_media = true
+
+[widget.sysmon]
+stat = "gpu_temp"
+
+[widget.taskbar]
+colorize_icons = true
+
+[widget.temp]
+capsule = false
+glyph = "bluetooth-device-gamepad"
+interactive = false
+stat = "gpu_temp"
+visualization = "none"
+
+[widget.tray]
+colorize_icons = true
+
+[widget.workspaces]
+colorize_icons = true
