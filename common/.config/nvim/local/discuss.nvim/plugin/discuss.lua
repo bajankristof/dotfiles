@@ -25,6 +25,13 @@ vim.api.nvim_create_autocmd("TabClosed", {
   end,
 })
 
+vim.api.nvim_create_autocmd("BufWinEnter", {
+  group = group,
+  callback = function(args)
+    require("discuss").draw_signs(args.buf)
+  end,
+})
+
 vim.api.nvim_create_user_command("Discuss", function(opts)
   require("discuss").command(opts.fargs)
 end, {

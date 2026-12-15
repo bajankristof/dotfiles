@@ -10,16 +10,21 @@ local M = {}
 ---@field first integer
 ---@field last integer
 ---@field snippet string[]
+---@field language string? Fence language of a snippet taken outside the diff; nil means a diff snippet.
 ---@field body string
 
-local state = { git_dir = nil, range = "", label = "", list = {}, reviewed = {}, summary = nil }
+local empty = { git_dir = nil, range = "", label = "", list = {}, reviewed = {}, summary = nil }
+-- Discussions by git folder, so commenting in another repo doesn't drop the open one.
+local states = {}
+-- The discussion the other functions work on.
+local state = empty
 
 --- Folder that holds a repo's discussion files.
 local function dir(git_dir)
   return git_dir .. "/discuss"
 end
 
----@return { range: string, comments: discuss.Comment[], reviewed: table<string, string>, summary: string? }?
+---@return { range: string, label: string?, comments: discuss.Comment[], reviewed: table<string, string>, summary: string? }?
 function M.read(git_dir)
   local file = dir(git_dir) .. "/state.json"
   if vim.fn.filereadable(file) == 0 then
@@ -40,6 +45,23 @@ end
 --- Sets what save() writes; reviewed is the session's own table, so marks are saved as they change.
 function M.load(git_dir, range, label, list, reviewed, summary)
   state = { git_dir = git_dir, range = range, label = label, list = list, reviewed = reviewed, summary = summary }
+  states[git_dir] = state
+end
+
+--- Makes git_dir's discussion the current one, reading it from disk the first time;
+--- a repo without one gets an unsaved working-tree discussion.
+function M.use(git_dir)
+  if not states[git_dir] then
+    local stored = M.read(git_dir) or { range = "", comments = {}, reviewed = {} }
+    local label = stored.label or (stored.range == "" and "working tree" or stored.range)
+    M.load(git_dir, stored.range, label, stored.comments, stored.reviewed, stored.summary)
+  end
+  state = states[git_dir]
+end
+
+--- Whether git_dir has a discussion in memory or on disk.
+function M.exists(git_dir)
+  return states[git_dir] ~= nil or vim.fn.filereadable(dir(git_dir) .. "/state.json") == 1
 end
 
 --- The comment about the changes as a whole, if one was written.
@@ -107,8 +129,14 @@ end
 function M.save()
   local d = dir(state.git_dir)
   vim.fn.mkdir(d, "p")
-  local data =
-    { version = 2, range = state.range, comments = state.list, reviewed = state.reviewed, summary = state.summary }
+  local data = {
+    version = 2,
+    range = state.range,
+    label = state.label,
+    comments = state.list,
+    reviewed = state.reviewed,
+    summary = state.summary,
+  }
   vim.fn.writefile({ vim.json.encode(data) }, d .. "/state.json")
   if #state.list > 0 or state.summary then
     local review = export.render(state.label, state.list, state.summary)
@@ -125,6 +153,10 @@ end
 
 --- Deletes every stored file of the discussion.
 function M.delete(git_dir)
+  states[git_dir] = nil
+  if state.git_dir == git_dir then
+    state = empty
+  end
   vim.fn.delete(dir(git_dir), "rf")
 end
 

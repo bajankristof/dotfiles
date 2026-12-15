@@ -43,6 +43,19 @@ function M.head(root)
   return commit(root, "HEAD")
 end
 
+--- Repo root and git folder of a file, or nil outside a repo; only starts git in worktrees and submodules.
+---@param file string Path with symlinks resolved.
+---@return string? root, string? git_dir
+function M.find_repo(file)
+  local root = vim.fs.root(file, ".git")
+  if not root then
+    return nil
+  end
+  local dot_git = root .. "/.git"
+  -- Worktrees and submodules have a .git file that points elsewhere.
+  return root, vim.fn.isdirectory(dot_git) == 1 and dot_git or M.git_dir(root)
+end
+
 --- The branch feature branches merge into: origin/HEAD, else main, else master.
 function M.default_branch(root)
   local remote = trimmed(root, { "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD" })

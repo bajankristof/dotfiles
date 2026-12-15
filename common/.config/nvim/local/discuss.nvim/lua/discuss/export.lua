@@ -62,7 +62,7 @@ function M.render(label, list, summary)
   for _, c in ipairs(sorted) do
     local snippet = shorten(c.snippet)
     local f = fence(snippet)
-    vim.list_extend(out, { "", "### " .. header(c), "", f .. "diff" })
+    vim.list_extend(out, { "", "### " .. header(c), "", f .. (c.language or "diff") })
     vim.list_extend(out, snippet)
     vim.list_extend(out, { f, "", c.body })
   end

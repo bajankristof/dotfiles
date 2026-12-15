@@ -236,25 +236,37 @@ function M.show(s, index)
   M.refresh_files(s)
 end
 
---- Redraws comment marks and winbars for the file on screen.
+--- Draws the gutter signs and previews of the current discussion's comments on one side of path in buf.
+function M.draw_signs(buf, path, side)
+  vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  local count = vim.api.nvim_buf_line_count(buf)
+  for _, c in ipairs(comments.in_file(path, side)) do
+    for line = c.first, math.min(c.last, count) do
+      vim.api.nvim_buf_set_extmark(buf, ns, line - 1, 0, {
+        sign_text = config.options.sign,
+        sign_hl_group = "DiscussSign",
+        virt_text = line == c.first and { { "  " .. preview(c.body), "DiscussPreview" } } or nil,
+        virt_text_pos = "eol",
+      })
+    end
+  end
+end
+
+--- Removes the comment signs and previews from every buffer.
+function M.clear_signs()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  end
+end
+
+--- Redraws comment signs and winbars for the file on screen.
 function M.render(s)
+  comments.use(s.git_dir)
   local file = s.files[s.index]
   for side, win in pairs({ old = s.left_win, new = s.right_win }) do
     local buf = vim.api.nvim_win_get_buf(win)
     if s.mapped[buf] then
-      vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-      local path = side == "old" and file.old_path or file.path
-      local count = vim.api.nvim_buf_line_count(buf)
-      for _, c in ipairs(comments.in_file(path, side)) do
-        for line = c.first, math.min(c.last, count) do
-          vim.api.nvim_buf_set_extmark(buf, ns, line - 1, 0, {
-            sign_text = config.options.sign,
-            sign_hl_group = "DiscussSign",
-            virt_text = line == c.first and { { "  " .. preview(c.body), "DiscussPreview" } } or nil,
-            virt_text_pos = "eol",
-          })
-        end
-      end
+      M.draw_signs(buf, side == "old" and file.old_path or file.path, side)
     end
   end
   winbars(s)
@@ -288,9 +300,12 @@ function M.refresh_files(s)
   end
 end
 
---- The lines first..last of the window's buffer, prefixed like a unified diff.
+--- The lines first..last of the window's buffer, prefixed like a unified diff when the window is in diff mode.
 function M.snippet(win, side, first, last)
   local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), first - 1, last, false)
+  if not vim.wo[win].diff then
+    return lines
+  end
   local marker = side == "new" and "+" or "-"
   return vim.api.nvim_win_call(win, function()
     for i, line in ipairs(lines) do

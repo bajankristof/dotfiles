@@ -22,7 +22,9 @@ local function current_session()
   local s = session.current
   if not s then
     notify("No active discussion", vim.log.levels.WARN)
+    return nil
   end
+  comments.use(s.git_dir)
   return s
 end
 
@@ -54,6 +56,10 @@ local function teardown()
   end
   session.current = nil
   ui.close(s)
+  -- Closing the tab cleared the comment signs of real files, which still have those comments outside it.
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    M.draw_signs(vim.api.nvim_win_get_buf(win))
+  end
 end
 
 --- The side and window of the discussion the cursor is in, or nil outside the diff windows.
@@ -63,6 +69,65 @@ local function current_side(s)
     return "old", win
   elseif win == s.right_win then
     return "new", win
+  end
+end
+
+---@class discuss.Target
+---@field git_dir string
+---@field path string
+---@field side "old"|"new"
+---@field win integer
+---@field rev string?
+---@field real boolean
+---@field session discuss.Session? Set when the cursor is in a discussion's diff window.
+
+--- What comment actions apply to: the diff side under the cursor, or else the file in the current buffer.
+--- Makes that repo's discussion the current one; nil outside both.
+---@return discuss.Target?
+local function target()
+  local s = session.current
+  local side, win = nil, nil
+  if s then
+    side, win = current_side(s)
+  end
+  if side then
+    comments.use(s.git_dir)
+    local file = s.files[s.index]
+    return {
+      git_dir = s.git_dir,
+      path = side == "old" and file.old_path or file.path,
+      side = side,
+      win = win,
+      rev = side == "old" and s.left or s.right,
+      real = side == "new" and session.is_real(s, file),
+      session = s,
+    }
+  end
+
+  local name = vim.api.nvim_buf_get_name(0)
+  if vim.bo.buftype ~= "" or name == "" then
+    return nil
+  end
+  name = vim.fn.resolve(name)
+  local root, git_dir = git.find_repo(name)
+  local path = root and vim.fs.relpath(root, name)
+  if not path then
+    return nil
+  end
+  comments.use(git_dir)
+  return { git_dir = git_dir, path = path, side = "new", win = vim.api.nvim_get_current_win(), real = true }
+end
+
+--- Redraws every view of the comments after they changed.
+---@param t discuss.Target
+local function redraw(t)
+  local s = session.current
+  if s and s.git_dir == t.git_dir then
+    ui.render(s)
+    ui.refresh_files(s)
+  end
+  if not t.session then
+    ui.draw_signs(vim.api.nvim_win_get_buf(t.win), t.path, "new")
   end
 end
 
@@ -88,29 +153,24 @@ end
 
 ---@param direction 1|-1
 local function next_comment(direction)
-  local s = current_session()
-  if not s then
+  local t = target()
+  if not t then
     return
   end
-  local side, win = current_side(s)
-  if not side then
-    return
-  end
-  local file = s.files[s.index]
-  local list = comments.in_file(side == "old" and file.old_path or file.path, side)
+  local list = comments.in_file(t.path, t.side)
   local cursor = vim.fn.line(".")
-  local target
+  local line
   for i = direction == 1 and 1 or #list, direction == 1 and #list or 1, direction do
     if (direction == 1 and list[i].first > cursor) or (direction == -1 and list[i].first < cursor) then
-      target = list[i].first
+      line = list[i].first
       break
     end
   end
-  if not target then
+  if not line then
     notify("No more comments in this file")
     return
   end
-  vim.api.nvim_win_set_cursor(win, { target, 0 })
+  vim.api.nvim_win_set_cursor(t.win, { line, 0 })
   vim.cmd("normal! zv")
 end
 
@@ -234,6 +294,7 @@ function M.finish(opts)
   end
   teardown()
   comments.delete(git_dir)
+  ui.clear_signs()
   notify("Discussion finished")
 end
 
@@ -266,18 +327,12 @@ end
 
 --- Writes or edits the comment on the cursor line, or on the visual selection.
 function M.comment()
-  local s = current_session()
-  if not s then
+  local t = target()
+  if not t then
+    notify("Not in a file of a git repository", vim.log.levels.WARN)
     return
   end
-  local side, win = current_side(s)
-  if not side then
-    notify("Not in a discussion window", vim.log.levels.WARN)
-    return
-  end
-
-  local file = s.files[s.index]
-  local path = side == "old" and file.old_path or file.path
+  local path, side = t.path, t.side
 
   local cursor = vim.fn.line(".")
   local first, last = cursor, cursor
@@ -293,11 +348,12 @@ function M.comment()
     c = {
       path = path,
       side = side,
-      rev = side == "old" and s.left or s.right,
-      real = side == "new" and session.is_real(s, file),
+      rev = t.rev,
+      real = t.real,
       first = first,
       last = last,
-      snippet = ui.snippet(win, side, first, last),
+      snippet = ui.snippet(t.win, side, first, last),
+      language = not vim.wo[t.win].diff and vim.bo[vim.api.nvim_win_get_buf(t.win)].filetype or nil,
     }
   end
 
@@ -313,29 +369,31 @@ function M.comment()
       else
         comments.remove(c)
       end
+      comments.use(t.git_dir)
       comments.save()
-      if session.current == s then
-        ui.render(s)
-        ui.refresh_files(s)
-      end
+      redraw(t)
     end,
   })
 end
 
 --- Writes or edits the comment about the changes as a whole.
 function M.summary()
-  local s = current_session()
-  if not s then
+  local git_dir = current_git_dir()
+  if not git_dir then
+    notify("Not inside a git repository", vim.log.levels.ERROR)
     return
   end
+  comments.use(git_dir)
   draft.open({
     name = "discuss://summary",
     title = "Summary",
     body = comments.summary(),
     on_write = function(body)
+      comments.use(git_dir)
       comments.set_summary(body)
       comments.save()
-      if session.current == s then
+      local s = session.current
+      if s and s.git_dir == git_dir then
         ui.render(s)
       end
     end,
@@ -344,26 +402,36 @@ end
 
 --- Deletes the comment on the cursor line.
 function M.drop_comment()
-  local s = current_session()
-  if not s then
-    return
-  end
-  local side = current_side(s)
-  if not side then
-    notify("Not in a discussion window", vim.log.levels.WARN)
-    return
-  end
-  local file = s.files[s.index]
-  local c = comments.find(side == "old" and file.old_path or file.path, side, vim.fn.line("."))
+  local t = target()
+  local c = t and comments.find(t.path, t.side, vim.fn.line("."))
   if not c then
     notify("No comment on this line")
     return
   end
   comments.remove(c)
   comments.save()
-  ui.render(s)
-  ui.refresh_files(s)
+  redraw(t)
   notify("Comment dropped")
+end
+
+--- Draws the comment signs of a file buffer outside the discussion tab; what the BufWinEnter autocmd runs.
+---@param buf integer
+function M.draw_signs(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if vim.bo[buf].buftype ~= "" or name == "" then
+    return
+  end
+  local s = session.current
+  if s and s.mapped[buf] then
+    return
+  end
+  name = vim.fn.resolve(name)
+  local root, git_dir = git.find_repo(name)
+  if not root or not comments.exists(git_dir) then
+    return
+  end
+  comments.use(git_dir)
+  ui.draw_signs(buf, vim.fs.relpath(root, name), "new")
 end
 
 --- Jumps to the next unreviewed file.

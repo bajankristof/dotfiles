@@ -19,7 +19,7 @@ local M = {}
 ---@field tab integer?
 ---@field left_win integer?
 ---@field right_win integer?
----@field mapped table<integer, true> Buffers that currently carry discussion keymaps and marks.
+---@field mapped table<integer, true> Buffers that currently carry discussion keymaps and comment signs.
 
 ---@type discuss.Session?
 M.current = nil
