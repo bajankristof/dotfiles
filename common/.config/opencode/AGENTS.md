@@ -10,6 +10,10 @@ Use the credentials you were launched with, because the user picks the role. Whe
 - Put `gh api` query parameters in the path (`search/code?q=...`) or use `gh search`, since `-X` and `-f` always prompt, even with `-X GET`.
 - When the network is blocked ("not on the allow list", proxy 403), ask the user to allow the exact host, like `<bucket>.s3.<region>.amazonaws.com` or `sts.<region>.amazonaws.com`.
 
+# Worktrees
+
+Create worktrees with your harness's built-in worktree feature, which routes through worktrunk; never run `git worktree add` or `wt` through Bash, because the sandbox can't write the sibling directory and the copy of ignored files gets skipped.
+
 # Comments
 
 A comment explains _why_ the code is the way it is: a non-obvious constraint, workaround or invariant the code can't show.

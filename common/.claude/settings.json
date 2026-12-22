@@ -302,5 +302,16 @@
   },
   "outputStyle": "concise",
   "theme": "custom:catppuccin-macchiato",
-  "notifications": true
+  "notifications": true,
+  "extraKnownMarketplaces": {
+    "worktrunk": {
+      "source": {
+        "source": "github",
+        "repo": "max-sixty/worktrunk"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "worktrunk@worktrunk": true
+  }
 }

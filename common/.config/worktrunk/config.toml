@@ -1,0 +1,13 @@
+worktree-path = "{{ repo_path }}/../{{ repo }}.{{ branch | sanitize }}"
+
+[list]
+branches = true
+
+[post-start]
+copy-ignored = """
+if [ -f .worktreeinclude ]; then
+  wt step copy-ignored
+else
+  wt step copy-ignored --config-set 'step.copy-ignored.include=[".env*", "*.local.*", ".claude/settings.local.json", "node_modules/", "vendor/"]'
+fi
+"""
