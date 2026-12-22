@@ -20,6 +20,7 @@ brew 'tree-sitter-cli'
 brew 'awscli'
 brew 'btop'
 brew 'difftastic'
+brew 'gh'
 brew 'common-fate/granted/granted', trusted: true
 brew 'helm'
 brew 'httpie'
