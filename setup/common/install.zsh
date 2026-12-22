@@ -8,4 +8,3 @@ cd "${0:a:h}"
 
 zsh roslynls.zsh
 zsh gh.zsh
-zsh skills.zsh
