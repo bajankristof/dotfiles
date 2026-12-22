@@ -18,6 +18,7 @@ typeset -A skills=(
     skills/engineering/to-tickets
     skills/engineering/triage
   '
+  'cloudflare/security-audit-skill@ff8913ca900023b4b50b7d0db54fb9c321d7d29f' 'skills/security-audit'
 )
 
 blue 'Installing agent skills...'
