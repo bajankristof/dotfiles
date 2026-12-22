@@ -9,6 +9,7 @@ Use the credentials you were launched with, because the user picks the role. Whe
 - Read GitHub through `gh` subcommands or REST `gh api` GETs, which run without a prompt; save `gh api graphql` for what REST lacks, such as whether a review thread is resolved.
 - Put `gh api` query parameters in the path (`search/code?q=...`) or use `gh search`, since `-X` and `-f` always prompt, even with `-X GET`.
 - When the network is blocked ("not on the allow list", proxy 403), ask the user to allow the exact host, like `<bucket>.s3.<region>.amazonaws.com` or `sts.<region>.amazonaws.com`.
+- Ask the user to run commands that write Claude Code settings, like plugin installs, `claude plugin`, `claude mcp add` or `setup/common/install.zsh`, since running them outside the sandbox makes Claude Code quarantine the stowed settings symlinks.
 
 # Worktrees
 
