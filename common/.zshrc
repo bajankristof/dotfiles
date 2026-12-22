@@ -6,7 +6,14 @@ export HISTFILE="$HOME/.zsh_history"
 export HISTSIZE='10000'
 export SAVEHIST='10000'
 
-autoload -Uz compinit && compinit
+autoload -Uz compinit
+() {
+  if (( $# )); then
+    compinit && touch ~/.zcompdump
+  else
+    compinit -C
+  fi
+} ~/.zcompdump(N.mh+24)
 autoload -Uz add-zsh-hook
 
 setopt APPEND_HISTORY
