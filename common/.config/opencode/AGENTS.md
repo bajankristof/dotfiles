@@ -16,6 +16,18 @@ Use the credentials you were launched with, because the user picks the role. Whe
 
 Create worktrees with your harness's built-in worktree feature, which routes through worktrunk; never run `git worktree add` or `wt` through Bash, because the sandbox can't write the sibling directory and the copy of ignored files gets skipped.
 
+# Issue tracker
+
+The issue tracker is whichever tracker MCP is set up (Linear, Jira, etc.). If it needs a login, stop and ask the user to log in. When there is none, it's local markdown:
+
+- Spec: `docs/specs/<feature>/spec.md`
+- Ticket: `docs/specs/<feature>/tickets/<NN>-<slug>.md`, one file each, numbered in dependency order
+- Triage labels: a `Status:` line near the top of the file, such as `ready-for-agent`
+
+Use these paths even where a skill names `.scratch/`, and commit the files with the work they describe.
+
+A repo's own AGENTS.md or the user's request overrides this.
+
 # Comments
 
 A comment explains _why_ the code is the way it is: a non-obvious constraint, workaround or invariant the code can't show.
